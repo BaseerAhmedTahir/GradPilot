@@ -1,0 +1,29 @@
+import { z } from "zod";
+
+const envSchema = z.object({
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
+  AUTH_SECRET: z.string().min(1, "AUTH_SECRET is required"),
+  ANTHROPIC_API_KEY: z.string().optional(),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    const issues = result.error.issues
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Invalid environment: ${issues}`);
+  }
+  return result.data;
+}
+
+let cached: Env | undefined;
+
+/** Lazily parsed so importing this module (e.g. in tests) has no side effects. */
+export function getEnv(): Env {
+  cached ??= parseEnv(process.env);
+  return cached;
+}
