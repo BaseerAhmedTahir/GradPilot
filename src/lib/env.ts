@@ -4,7 +4,13 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   REDIS_URL: z.string().min(1).default("redis://localhost:6379"),
   AUTH_SECRET: z.string().min(1, "AUTH_SECRET is required"),
-  ANTHROPIC_API_KEY: z.string().optional(),
+  // LLM providers are free-tier (Gemini for text+vision, Groq for audio).
+  // Keys are optional so the app boots without them; a call fails loudly if its
+  // key is missing. `mock` selects a deterministic provider for tests/CI.
+  LLM_PROVIDER: z.enum(["gemini", "mock"]).default("gemini"),
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default("gemini-2.0-flash"),
+  GROQ_API_KEY: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

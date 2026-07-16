@@ -23,8 +23,10 @@ describe("parseEnv", () => {
     ).toThrow(/AUTH_SECRET/);
   });
 
-  it("keeps ANTHROPIC_API_KEY optional", () => {
+  it("keeps LLM API keys optional and defaults the provider", () => {
     const env = parseEnv(validEnv);
-    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(env.GEMINI_API_KEY).toBeUndefined();
+    expect(env.GROQ_API_KEY).toBeUndefined();
+    expect(env.LLM_PROVIDER).toBe("gemini");
   });
 });
