@@ -37,11 +37,12 @@ test("signup, upload CV, review and confirm facts, profile is populated", async 
   await page.getByRole("option", { name: "CV / Résumé" }).click();
   await page.getByRole("button", { name: /Upload & extract/ }).click();
 
-  // Facts appear for review (from the mock provider)
-  await expect(page.getByText("BSc Computer Science")).toBeVisible({
+  // Facts appear for review (from the mock provider). Each value also appears
+  // inside its source snippet, so scope to the first match.
+  await expect(page.getByText("BSc Computer Science").first()).toBeVisible({
     timeout: 30_000,
   });
-  await expect(page.getByText("3.42/4.0")).toBeVisible();
+  await expect(page.getByText("3.42/4.0").first()).toBeVisible();
   // Needs-review state before confirming
   await expect(page.getByText("Needs review").first()).toBeVisible();
 
