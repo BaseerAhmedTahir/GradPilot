@@ -1,5 +1,4 @@
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
 /**
@@ -11,8 +10,9 @@ import { expect, test } from "@playwright/test";
  * model judgement quality, exactly as the testing strategy requires.
  */
 
-const dir = path.dirname(fileURLToPath(import.meta.url));
-const CV = path.join(dir, "fixtures", "test-cv.docx");
+// Playwright transpiles specs to CommonJS, so __dirname is available here
+// (import.meta is not).
+const CV = path.join(__dirname, "fixtures", "test-cv.docx");
 
 const email = `docs-${Date.now()}@example.com`;
 const password = "docs-test-pass-1";
