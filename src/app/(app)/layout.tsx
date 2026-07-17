@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SidebarNav } from "@/components/sidebar-nav";
@@ -30,6 +31,12 @@ export default async function AppLayout({
           >
             {session.user.email}
           </p>
+          <Link
+            href="/admin/usage"
+            className="mb-2 block text-xs text-muted-foreground underline-offset-4 hover:underline"
+          >
+            LLM usage
+          </Link>
           <form action={logout}>
             <Button
               type="submit"

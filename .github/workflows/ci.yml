@@ -11,6 +11,9 @@ env:
   AUTH_SECRET: ci-only-secret-not-used-in-production
   AUTH_URL: http://localhost:3000
   AUTH_TRUST_HOST: "true"
+  # CI has no LLM API keys; the deterministic mock provider exercises the full
+  # upload → extract → review flow without hitting a real model.
+  LLM_PROVIDER: mock
 
 jobs:
   checks:

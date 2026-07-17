@@ -1,5 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Port is overridable so a local run can dodge a port already taken by another
+// project; CI leaves PORT unset and uses 3000.
+const PORT = process.env.PORT ?? "3000";
+const baseURL = `http://localhost:${PORT}`;
+
 export default defineConfig({
   testDir: "./e2e",
   // CI runs against a production build; local runs hit `next dev`, whose
@@ -11,7 +16,7 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? "github" : "list",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL,
     trace: "on-first-retry",
   },
   projects: [
@@ -22,7 +27,7 @@ export default defineConfig({
   ],
   webServer: {
     command: process.env.CI ? "pnpm start" : "pnpm dev",
-    url: "http://localhost:3000",
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

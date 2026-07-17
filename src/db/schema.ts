@@ -161,6 +161,8 @@ export const documents = pgTable("document", {
   sizeBytes: integer("size_bytes").notNull(),
   parsedJson: jsonb("parsed_json"),
   parseStatus: parseStatusEnum("parse_status").notNull().default("pending"),
+  // Populated when parseStatus is 'failed' — failures surface, never silently drop.
+  parseError: text("parse_error"),
   uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -175,6 +177,8 @@ export const extractedFacts = pgTable("extracted_fact", {
   sourceSpan: text("source_span"), // snippet from the document the fact came from
   // Nothing enters Profile unconfirmed — this flips on user review.
   confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  // Set when the user rejects a fact during review — kept, not deleted, for audit.
+  dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -424,5 +428,26 @@ export const notes = pgTable("note", {
   topic: text("topic").notNull(),
   markdown: text("markdown").notNull(),
   generatedFrom: text("generated_from"), // e.g. 'weak_area:ielts_writing_task_1'
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/* ------------------------------------------------------------------ */
+/* LLM usage log — every model call is recorded for cost visibility.   */
+/* ------------------------------------------------------------------ */
+
+export const llmUsage = pgTable("llm_usage", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+  provider: text("provider").notNull(), // 'gemini' | 'groq' | 'mock' | ...
+  model: text("model").notNull(),
+  operation: text("operation").notNull(), // e.g. 'extract_facts'
+  promptVersion: text("prompt_version").notNull(),
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  // Cost in USD. 0 for free tiers, but still recorded so the sum is auditable.
+  costUsd: real("cost_usd").notNull().default(0),
+  latencyMs: integer("latency_ms").notNull(),
+  status: text("status").notNull(), // 'ok' | 'parse_error' | 'error'
+  errorMessage: text("error_message"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

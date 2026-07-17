@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Sigma,
+  UserRound,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/profile", label: "Profile", icon: UserRound },
   { href: "/documents", label: "Documents", icon: FileText },
   { href: "/programmes", label: "Programmes", icon: GraduationCap },
   { href: "/ielts", label: "IELTS", icon: BookOpenCheck },
