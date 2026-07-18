@@ -53,9 +53,14 @@ test("login, protected shell, and sign out", async ({ page }) => {
   await page.getByRole("button", { name: "Log in" }).click();
 
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
-  // Sidebar nav is present
-  await expect(page.getByRole("link", { name: "Documents" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Programmes" })).toBeVisible();
+  // Sidebar nav is present. exact: true — the dashboard also renders links
+  // whose names contain these words (e.g. "Upload documents").
+  await expect(
+    page.getByRole("link", { name: "Documents", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Programmes", exact: true }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });

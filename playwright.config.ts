@@ -8,8 +8,9 @@ const baseURL = `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: "./e2e",
   // CI runs against a production build; local runs hit `next dev`, whose
-  // first-request compile per route can take tens of seconds.
-  timeout: process.env.CI ? 30_000 : 120_000,
+  // first-request compile per route can take tens of seconds — a single test
+  // may pay that several times (login page, target page, dynamic detail).
+  timeout: process.env.CI ? 30_000 : 240_000,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
