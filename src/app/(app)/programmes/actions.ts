@@ -36,17 +36,40 @@ async function requireUserId(): Promise<string> {
 
 /* ------------------------------ programmes ------------------------------ */
 
+// Empty form fields arrive as "" — normalise to undefined BEFORE numeric
+// coercion, otherwise z.coerce.number() turns "" into 0 and .positive() fails.
+const emptyToUndefined = (v: unknown) =>
+  typeof v === "string" && v.trim() === "" ? undefined : v;
+
+const optionalPositiveInt = (label: string) =>
+  z.preprocess(
+    emptyToUndefined,
+    z.coerce
+      .number()
+      .int(`${label} must be a whole number`)
+      .positive(`${label} must be positive`)
+      .optional(),
+  );
+
+const optionalTrimmed = z.preprocess(
+  emptyToUndefined,
+  z.string().trim().optional(),
+);
+
 const createProgrammeSchema = z.object({
   universityName: z.string().trim().min(1, "University name is required"),
   country: z.string().trim().min(1, "Country is required"),
-  city: z.string().trim().optional(),
-  ranking: z.coerce.number().int().positive().optional(),
+  city: optionalTrimmed,
+  ranking: optionalPositiveInt("Ranking"),
   programmeName: z.string().trim().min(1, "Programme name is required"),
-  degree: z.string().trim().optional(),
-  department: z.string().trim().optional(),
-  tuition: z.string().trim().optional(),
-  durationMonths: z.coerce.number().int().positive().optional(),
-  sourceUrl: z.string().trim().url().optional().or(z.literal("")),
+  degree: optionalTrimmed,
+  department: optionalTrimmed,
+  tuition: optionalTrimmed,
+  durationMonths: optionalPositiveInt("Duration"),
+  sourceUrl: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().url("Enter a valid URL").optional(),
+  ),
 });
 
 export type ProgrammeFormState = { error?: string; ok?: boolean };
