@@ -27,6 +27,35 @@ export class MockProvider implements LLMProvider {
 
 /** Canned responses keyed by prompt operation. */
 const FIXTURES: Record<string, string> = {
+  extract_requirements: JSON.stringify({
+    requirements: [
+      {
+        kind: "gpa",
+        operator: "min",
+        value: "3.0/4.0",
+        notes: "Minimum CGPA",
+        sourceSpan: "A minimum GPA of 3.0 on a 4.0 scale",
+      },
+      {
+        kind: "ielts",
+        operator: "min",
+        value: "7.0",
+        notes: "Overall band, no section below 6.5",
+        sourceSpan: "IELTS 7.0 overall",
+      },
+      {
+        kind: "degree",
+        operator: "required",
+        value: "BSc in Computer Science or related",
+        sourceSpan: "a bachelor's degree in Computer Science or a related field",
+      },
+    ],
+  }),
+  suggest_gap_actions: JSON.stringify({
+    suggestions: [
+      "Book an IELTS test date about 6 weeks out and drill your weakest section daily until then.",
+    ],
+  }),
   extract_facts: JSON.stringify({
     facts: [
       {

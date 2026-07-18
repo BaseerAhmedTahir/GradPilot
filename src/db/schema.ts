@@ -188,6 +188,10 @@ export const extractedFacts = pgTable("extracted_fact", {
 
 export const universities = pgTable("university", {
   id: uuid("id").primaryKey().defaultRandom(),
+  // Per-user isolation: each user curates their own catalog of target schools.
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   country: text("country").notNull(),
   city: text("city"),
@@ -198,6 +202,9 @@ export const universities = pgTable("university", {
 
 export const programmes = pgTable("programme", {
   id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
   universityId: uuid("university_id")
     .notNull()
     .references(() => universities.id, { onDelete: "cascade" }),
