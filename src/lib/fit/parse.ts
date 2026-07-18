@@ -42,6 +42,17 @@ export function parseGpa(input: string): ParsedGpa | null {
     return makeGpa(value, scale);
   }
 
+  // Prose scale, as extraction often phrases it: "3.0 on a 4.0 scale",
+  // "3.0 out of 4", "3.0 (4.0 scale)"
+  const prose = s.match(
+    /^(\d+(?:\.\d+)?)\s*(?:on|out of|\(|,)?\s*(?:a\s+)?(\d+(?:\.\d+)?)(?:\s*(?:scale|point|pt)s?)?\)?$/i,
+  );
+  if (prose && /on|out of|scale|\(/i.test(s)) {
+    const value = Number(prose[1]);
+    const scale = Number(prose[2]);
+    if (scale > 0) return makeGpa(value, scale);
+  }
+
   // Bare number: infer a conventional scale.
   const bare = s.match(/^(\d+(?:\.\d+)?)$/);
   if (bare) {

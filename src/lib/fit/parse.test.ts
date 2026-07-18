@@ -17,6 +17,14 @@ describe("parseGpa", () => {
   it("infers a 10 scale for a bare mid number", () => {
     expect(parseGpa("8.5")?.scale).toBe(10);
   });
+  it("parses prose scales as extraction phrases them", () => {
+    expect(parseGpa("3.0 on a 4.0 scale")).toEqual({
+      value: 3,
+      scale: 4,
+      fraction: 0.75,
+    });
+    expect(parseGpa("3.0 out of 4")?.fraction).toBeCloseTo(0.75);
+  });
   it("rejects a value above its scale", () => {
     expect(parseGpa("4.5/4.0")).toBeNull();
   });
