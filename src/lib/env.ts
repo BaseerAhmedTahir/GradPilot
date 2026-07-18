@@ -9,7 +9,8 @@ const envSchema = z.object({
   // key is missing. `mock` selects a deterministic provider for tests/CI.
   LLM_PROVIDER: z.enum(["gemini", "mock"]).default("gemini"),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default("gemini-2.0-flash"),
+  // 2.0-flash has no free-tier quota anymore; 2.5-flash does.
+  GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
   GROQ_API_KEY: z.string().optional(),
 });
 
