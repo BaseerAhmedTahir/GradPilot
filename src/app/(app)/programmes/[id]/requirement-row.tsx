@@ -1,7 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { VerificationBadge, type VerificationStatus } from "@/components/verification-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,9 @@ export function RequirementRow({ req }: { req: RequirementView }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const verified = req.verificationStatus === "human_verified";
+  // Optimistic: the checkbox flips immediately; the server round-trip and
+  // revalidation reconcile it (and it reverts automatically on error).
+  const [optimisticVerified, setOptimisticVerified] = useOptimistic(verified);
 
   function run(action: () => Promise<void>) {
     setError(null);
@@ -39,7 +42,9 @@ export function RequirementRow({ req }: { req: RequirementView }) {
         <Badge variant="secondary" className="uppercase">{req.kind}</Badge>
         <Badge variant="outline" className="capitalize">{req.operator}</Badge>
         <span className="text-sm font-medium">{req.value}</span>
-        <VerificationBadge status={req.verificationStatus} />
+        <VerificationBadge
+          status={optimisticVerified ? "human_verified" : req.verificationStatus === "stale" ? "stale" : "unverified"}
+        />
         <span className="ml-auto flex items-center gap-2">
           <Button
             size="sm"
@@ -69,11 +74,22 @@ export function RequirementRow({ req }: { req: RequirementView }) {
       <label className="mt-2 flex items-center gap-2 text-sm">
         <input
           type="checkbox"
-          checked={verified}
+          checked={optimisticVerified}
           disabled={pending}
-          onChange={(e) =>
-            run(() => setRequirementVerified(req.id, e.target.checked))
-          }
+          onChange={(e) => {
+            const next = e.target.checked;
+            setError(null);
+            startTransition(async () => {
+              setOptimisticVerified(next);
+              try {
+                await setRequirementVerified(req.id, next);
+              } catch (err) {
+                setError(
+                  err instanceof Error ? err.message : "Something went wrong",
+                );
+              }
+            });
+          }}
         />
         I checked this on the page myself
       </label>

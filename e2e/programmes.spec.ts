@@ -67,11 +67,14 @@ test("add a programme and extract requirements", async ({ page }) => {
   const unverifiedBadges = page.getByText("Unverified");
   expect(await unverifiedBadges.count()).toBeGreaterThanOrEqual(1);
 
-  // Human-verify the first requirement.
-  await page
+  // Human-verify the first requirement. click + retrying assertion rather than
+  // check(): the checkbox is optimistic but its flip lands in a React
+  // transition, which check()'s immediate state assertion can race.
+  const verifyBox = page
     .getByRole("checkbox", { name: "I checked this on the page myself" })
-    .first()
-    .check();
+    .first();
+  await verifyBox.click();
+  await expect(verifyBox).toBeChecked({ timeout: 15_000 });
   await expect(page.getByText("Verified").first()).toBeVisible({
     timeout: 15_000,
   });

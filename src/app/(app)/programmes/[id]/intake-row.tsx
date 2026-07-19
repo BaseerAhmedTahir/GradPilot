@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { VerificationBadge, type VerificationStatus } from "@/components/verification-badge";
 import { setIntakeVerified } from "../actions";
 
@@ -16,6 +16,8 @@ export function IntakeRow({ intake }: { intake: IntakeView }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const verified = intake.verificationStatus === "human_verified";
+  // Optimistic: flips immediately, reconciled by revalidation, reverts on error.
+  const [optimisticVerified, setOptimisticVerified] = useOptimistic(verified);
 
   return (
     <li className="rounded-md border p-3">
@@ -26,7 +28,9 @@ export function IntakeRow({ intake }: { intake: IntakeView }) {
             ? `Deadline: ${new Date(intake.deadlineAt).toLocaleDateString()}`
             : "No deadline set"}
         </span>
-        <VerificationBadge status={intake.verificationStatus} />
+        <VerificationBadge
+          status={optimisticVerified ? "human_verified" : intake.verificationStatus === "stale" ? "stale" : "unverified"}
+        />
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
         Source:{" "}
@@ -42,13 +46,15 @@ export function IntakeRow({ intake }: { intake: IntakeView }) {
       <label className="mt-2 flex items-center gap-2 text-sm">
         <input
           type="checkbox"
-          checked={verified}
+          checked={optimisticVerified}
           disabled={pending}
           onChange={(e) => {
+            const next = e.target.checked;
             setError(null);
             startTransition(async () => {
+              setOptimisticVerified(next);
               try {
-                await setIntakeVerified(intake.id, e.target.checked);
+                await setIntakeVerified(intake.id, next);
               } catch (err) {
                 setError(err instanceof Error ? err.message : "Failed");
               }
