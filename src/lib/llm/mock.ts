@@ -11,7 +11,8 @@ export class MockProvider implements LLMProvider {
   readonly model = "mock-1";
 
   async generate(req: GenerateRequest): Promise<GenerateResult> {
-    const text = FIXTURES[req.prompt.operation] ?? "{}";
+    const fixture = FIXTURES[req.prompt.operation] ?? "{}";
+    const text = typeof fixture === "function" ? fixture(req.input) : fixture;
     return {
       text,
       usage: {
@@ -25,8 +26,42 @@ export class MockProvider implements LLMProvider {
   }
 }
 
-/** Canned responses keyed by prompt operation. */
-const FIXTURES: Record<string, string> = {
+function writingScore(criterion: string, band: number): object {
+  return {
+    criterion,
+    band,
+    justification: `Mock judgement for ${criterion}: consistent with the band ${band} descriptor.`,
+    suggestedFix: `Mock fix for ${criterion}.`,
+  };
+}
+
+/** Canned responses keyed by prompt operation (string or input-dependent fn). */
+const FIXTURES: Record<string, string | ((input: string) => string)> = {
+  // Criterion names must mirror the rubric passed in the input: Task 1 uses
+  // Task Achievement, Task 2 uses Task Response.
+  evaluate_writing: (input) =>
+    JSON.stringify({
+      scores: [
+        writingScore(
+          input.includes("Task Achievement") ? "Task Achievement" : "Task Response",
+          6.5,
+        ),
+        writingScore("Coherence and Cohesion", 6),
+        writingScore("Lexical Resource", 6.5),
+        writingScore("Grammatical Range and Accuracy", 6),
+      ],
+      overallComment:
+        "Mock overall comment: clear position and organisation; the fastest gain is more precise vocabulary in topic sentences.",
+    }),
+  evaluate_speaking: JSON.stringify({
+    scores: [
+      writingScore("Fluency and Coherence", 6.5),
+      writingScore("Lexical Resource", 6),
+      writingScore("Grammatical Range and Accuracy", 6),
+    ],
+    overallComment:
+      "Mock overall comment: fluent and well organised; extend answers with one example each to lift the band.",
+  }),
   extract_requirements: JSON.stringify({
     requirements: [
       {
