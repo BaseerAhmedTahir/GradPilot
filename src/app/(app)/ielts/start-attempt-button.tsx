@@ -1,10 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { startAttempt } from "./actions";
 
 export function StartAttemptButton({ questionId }: { questionId: string }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -17,10 +19,9 @@ export function StartAttemptButton({ questionId }: { questionId: string }) {
           setError(null);
           startTransition(async () => {
             try {
-              await startAttempt(questionId);
+              const { id } = await startAttempt(questionId);
+              router.push(`/ielts/attempt/${id}`);
             } catch (e) {
-              // redirect() throws internally on success — let Next handle it.
-              if (e && typeof e === "object" && "digest" in e) throw e;
               setError(e instanceof Error ? e.message : "Could not start");
             }
           });

@@ -2,7 +2,6 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { questions, responses, scoredResponses, testAttempts } from "@/db/schema";
 import { transcribe } from "@/lib/asr";
@@ -25,7 +24,11 @@ const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 
 /* ------------------------------ start ------------------------------ */
 
-export async function startAttempt(questionId: string): Promise<void> {
+// Returns the new attempt id; the client navigates. redirect() is avoided
+// here on purpose — this action is called imperatively from a transition, not
+// through a form, so a thrown NEXT_REDIRECT would be swallowed by the caller's
+// error handling instead of driving navigation.
+export async function startAttempt(questionId: string): Promise<{ id: string }> {
   const userId = await requireUserId();
   const [question] = await db
     .select()
@@ -47,7 +50,7 @@ export async function startAttempt(questionId: string): Promise<void> {
     })
     .returning({ id: testAttempts.id });
 
-  redirect(`/ielts/attempt/${attempt!.id}`);
+  return { id: attempt!.id };
 }
 
 /* --------------------------- shared guards -------------------------- */

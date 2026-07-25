@@ -13,6 +13,10 @@ import {
 import { redactPII } from "@/lib/redaction";
 import { criterionAverageBand } from "./bands";
 import type { SpeakingPrompt, WritingPrompt } from "./content";
+import { countWords } from "./text";
+
+// Re-exported so server-side callers (actions.ts) keep a single import site.
+export { countWords };
 
 /** Band descriptors for one criterion, as stored in the rubrics table. */
 export interface RubricInput {
@@ -130,7 +134,3 @@ export async function evaluateSpeaking({
   };
 }
 
-export function countWords(text: string): number {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  return words.length;
-}

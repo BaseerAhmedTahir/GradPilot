@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import type { WritingPrompt } from "@/lib/ielts/content";
-import { countWords } from "@/lib/ielts/evaluate";
+import { countWords } from "@/lib/ielts/text";
 import { submitWriting, type SubmitState } from "../../actions";
 import { Countdown } from "./countdown";
 
