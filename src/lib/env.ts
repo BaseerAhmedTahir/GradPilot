@@ -12,6 +12,8 @@ const envSchema = z.object({
   // 2.0-flash has no free-tier quota anymore; 2.5-flash does.
   GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
   GROQ_API_KEY: z.string().optional(),
+  // Speech-to-text for IELTS Speaking. `mock` is deterministic for tests/CI.
+  ASR_PROVIDER: z.enum(["groq", "mock"]).default("groq"),
 });
 
 export type Env = z.infer<typeof envSchema>;

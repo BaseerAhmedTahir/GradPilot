@@ -14,6 +14,7 @@ env:
   # CI has no LLM API keys; the deterministic mock provider exercises the full
   # upload → extract → review flow without hitting a real model.
   LLM_PROVIDER: mock
+  ASR_PROVIDER: mock
 
 jobs:
   checks:
