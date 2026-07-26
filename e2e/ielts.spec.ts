@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * M3 flow: the IELTS module end-to-end with deterministic backends
@@ -34,12 +34,38 @@ test("signup and see the IELTS hub", async ({ page }) => {
   await expect(page.getByText("Complete all four skills")).toBeVisible();
 });
 
-async function login(page: import("@playwright/test").Page) {
+async function login(page: Page) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
+}
+
+/**
+ * The results card for one criterion, located by its exact card title. Plain
+ * getByText(criterion) is ambiguous: the same name also appears in that card's
+ * justification ("Mock judgement for Task Response: …") and suggested fix.
+ */
+function criterionCard(page: Page, criterion: string) {
+  return page
+    .locator('[data-slot="card"]')
+    .filter({ has: page.getByText(criterion, { exact: true }) });
+}
+
+/**
+ * Asserts one criterion card shows exactly the expected band. exact:true picks
+ * the band figure rather than the "…the band 6.5 descriptor" prose beside it.
+ */
+async function expectCriterionBand(page: Page, criterion: string, band: string) {
+  const card = criterionCard(page, criterion);
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText(band, { exact: true })).toBeVisible();
+}
+
+/** The headline band figure, scoped to its label so criterion bands can't match. */
+function bandEstimate(page: Page) {
+  return page.getByText("Band estimate").locator("..").getByText(/^\d\.\d$/);
 }
 
 test("reading drill: deterministic marking and band", async ({ page }) => {
@@ -78,7 +104,8 @@ test("reading drill: deterministic marking and band", async ({ page }) => {
 
   // 7/8 → scaled 35/40 → reading band 8.0
   await expect(page.getByText("7/8 correct")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("8.0").first()).toBeVisible();
+  // 7/8 → scaled 35/40 on the Academic Reading table → band 8.0.
+  await expect(bandEstimate(page)).toHaveText("8.0");
   // The mistake is reviewable with the accepted answer.
   await expect(page.getByText("Accepted: false")).toBeVisible();
 });
@@ -104,12 +131,13 @@ test("writing task 2: examiner feedback with criterion bands", async ({ page }) 
   await page.getByLabel("Your response").fill(essay);
   await page.getByRole("button", { name: "Submit for feedback" }).click();
 
-  // Mock examiner: TR 6.5 / CC 6 / LR 6.5 / GRA 6 → section band 6.0
-  await expect(page.getByText("Task Response")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Coherence and Cohesion")).toBeVisible();
-  await expect(page.getByText("Lexical Resource")).toBeVisible();
-  await expect(page.getByText("Grammatical Range and Accuracy")).toBeVisible();
-  await expect(page.getByText("6.0").first()).toBeVisible();
+  // Mock examiner: TR 6.5 / CC 6 / LR 6.5 / GRA 6 → average 6.25, which rounds
+  // down to the half band → section band 6.0.
+  await expectCriterionBand(page, "Task Response", "6.5");
+  await expectCriterionBand(page, "Coherence and Cohesion", "6.0");
+  await expectCriterionBand(page, "Lexical Resource", "6.5");
+  await expectCriterionBand(page, "Grammatical Range and Accuracy", "6.0");
+  await expect(bandEstimate(page)).toHaveText("6.0");
   await expect(page.getByText(/Mock overall comment/)).toBeVisible();
   await expect(
     page.getByText("Model-assisted feedback — an estimate, not an official score."),
@@ -136,17 +164,21 @@ test("speaking part 1: upload fallback → transcript and bands", async ({ page 
     buffer: Buffer.from("fake-audio-bytes-for-mock-asr"),
   });
 
-  await expect(page.getByText("Fluency and Coherence")).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect(page.getByText("from transcript").first()).toBeVisible();
+  // FC 6.5 / LR 6 / GRA 6 → average 6.17, rounds down → band 6.0. Pronunciation
+  // is absent by design: it is not scored from a transcript.
+  await expectCriterionBand(page, "Fluency and Coherence", "6.5");
+  await expectCriterionBand(page, "Lexical Resource", "6.0");
+  await expectCriterionBand(page, "Grammatical Range and Accuracy", "6.0");
+  await expect(criterionCard(page, "Fluency and Coherence")).toContainText(
+    "from transcript",
+  );
   await expect(
     page.getByText(/Pronunciation is not assessed from a transcript/),
   ).toBeVisible();
+  await expect(criterionCard(page, "Pronunciation")).toHaveCount(0);
   // Mock transcript surfaces on the results page.
   await expect(page.getByText(/early morning/).first()).toBeVisible();
-  // FC 6.5 / LR 6 / GRA 6 → band 6.0
-  await expect(page.getByText("6.0").first()).toBeVisible();
+  await expect(bandEstimate(page)).toHaveText("6.0");
 });
 
 test("hub shows recent attempts and latest bands", async ({ page }) => {
